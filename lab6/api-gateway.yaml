@@ -1,0 +1,98 @@
+openapi: 3.0.0
+info:
+  title: Lab 6 Serverless Application
+  version: 1.1.0
+paths:
+  /:
+    get:
+      operationId: getContainerGreeting
+      responses:
+        '200':
+          description: JSON greeting from the container
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: bba7m4k0apr8j2ho91qt
+        service_account_id: ajele5cc36kd24qos94i
+  /hello:
+    get:
+      operationId: getFunctionGreeting
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Student
+      responses:
+        '200':
+          description: JSON greeting from the function
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4eloaiqrdu9rhjesce8
+        tag: "$latest"
+        payload_format_version: '1.0'
+        service_account_id: ajele5cc36kd24qos94i
+  /file:
+    get:
+      operationId: getStoredFile
+      responses:
+        '200':
+          description: Text file from the private bucket
+          content:
+            text/plain:
+              schema:
+                type: string
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: lab6-lni-student0005-20261208
+        object: hello.txt
+        service_account_id: ajele5cc36kd24qos94i
+  /notes:
+    post:
+      operationId: saveNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, text]
+              properties:
+                id:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{1,64}$'
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+      responses:
+        '200':
+          description: Note saved in YDB
+        '400':
+          description: Invalid note
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4eloaiqrdu9rhjesce8
+        tag: "$latest"
+        payload_format_version: '1.0'
+        service_account_id: ajele5cc36kd24qos94i
+  /notes/{id}:
+    get:
+      operationId: readNote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Note read from YDB
+        '404':
+          description: Note not found
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4eloaiqrdu9rhjesce8
+        tag: "$latest"
+        payload_format_version: '1.0'
+        service_account_id: ajele5cc36kd24qos94i
