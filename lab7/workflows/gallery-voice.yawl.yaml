@@ -1,0 +1,62 @@
+yawl: "0.1"
+start: questions
+steps:
+  questions:
+    foreach:
+      input: '{{ (.force_empty // false) as $control | .questions | map(. + {force_empty: $control}) }}'
+      output: '{{ {results: .} }}'
+      concurrency: 1
+      next: write_log
+      do:
+        start: recognize
+        steps:
+          recognize:
+            stt:
+              recognizeText:
+                audioFormat: ogg
+                languageCodes: [ru-RU]
+                model: general
+              objectStorage:
+                bucket: lab7-lni-student0005-20261210
+                object: '{{ .key }}'
+              output: '{{ {text: ([.results[]? | .final.alternatives[0].text? // empty] | join(" "))} }}'
+              next: select_text
+          select_text:
+            noOp:
+              output: '{{ {switch_text: (if .force_empty then "" else .text end)} }}'
+              next: choose_answer
+          choose_answer:
+            switch:
+              choices:
+                - condition: '.switch_text | test("\\S")'
+                  next: ask_agent
+              default:
+                next: repeat_question
+          ask_agent:
+            functionCall:
+              functionId: d4e3ep0uq3pmcu6qtia9
+              timeout: 125s
+              input: '{{ {id, key, text: .switch_text} }}'
+              output: '{{ {agent: .} }}'
+              next: speak
+          repeat_question:
+            noOp:
+              output: '{{ {agent: {status: "skipped", reason: "empty_transcript", answer: "Повторите, пожалуйста, вопрос"}} }}'
+              next: speak
+          speak:
+            functionCall:
+              functionId: d4ekdna1g6gn25jfk1fp
+              timeout: 50s
+              input: '{{ {text: .agent.answer, key: ("out/a" + (.id | tostring) + ".ogg")} }}'
+              output: '{{ {audio: .} }}'
+              next: journal_row
+          journal_row:
+            noOp:
+              output: '{{ {id, key, text, switch_text} + .agent + .audio }}'
+  write_log:
+    objectStorage:
+      bucket: lab7-lni-student0005-20261210
+      object: out/log.jsonl
+      put:
+        contentType: TEXT
+        content: '{{ .results | map(tojson) | join("\n") + "\n" }}'

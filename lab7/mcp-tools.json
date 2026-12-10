@@ -1,0 +1,18 @@
+[
+  {
+    "name": "documentation_generative_search",
+    "description": "Поиск по официальной документации Yandex Cloud",
+    "inputJsonSchema": "{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"],\"additionalProperties\":false}",
+    "action": {
+      "mcpCall": {
+        "url": "https://docs.mcp.cloud.yandex.net/mcp",
+        "transport": "STREAMABLE",
+        "toolCall": {
+          "toolName": "documentation_generative_search",
+          "parametersJson": "\\( . )"
+        },
+        "unauthorized": {}
+      }
+    }
+  }
+]

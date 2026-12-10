@@ -1,0 +1,13 @@
+name: gallery-voice-report
+desc: Проверка двух аудиоответов фотогалереи по журналу Workflows
+cmd: python3 report.py "${LOG}" "${A1}" "${A2}" "${REPORT}"
+env:
+  python: auto
+inputs:
+  - log.jsonl: LOG
+  - a1.ogg: A1
+  - a2.ogg: A2
+outputs:
+  - report.csv: REPORT
+cloud-instance-types:
+  - c1.4
